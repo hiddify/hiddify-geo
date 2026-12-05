@@ -1,0 +1,6 @@
+# Domains and networks that must never go direct in the Russia region rule, even when ru-direct
+# lists them: services that are blocked inside Russia or that refuse Russian addresses.
+# One domain (matches it and its subdomains) or one CIDR per line; text after # is a comment.
+# The build fails if a listed domain still sits under a broader direct entry, so a person decides.
+habr.com            # in ru-direct, but on the "needs a proxy from Russia" lists
+habrastorage.org    # habr.com's static files

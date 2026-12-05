@@ -62,6 +62,32 @@ jobs:
         done
         cp country/geosite-ir.srs country/geosite-af.srs
 
+    - name: Checkout sources
+      uses: actions/checkout@v2
+      with:
+        ref: main
+        path: .src
+
+    # a failure here stops the job before the commit, so the fetched upstream sets never replace
+    # the merged ones on their own
+    - name: Merge ru-direct into the Russia rule-sets
+      run: |
+        set -eu
+        tmp=$(mktemp -d)
+        curl -fsSL -o "$tmp/sb.tar.gz" https://github.com/SagerNet/sing-box/releases/download/v1.14.7/sing-box-1.14.7-linux-amd64.tar.gz
+        echo "f75e976ec0159c7d4734708d66247303a3f5c923614aa37c5764bfd82e57b97a  $tmp/sb.tar.gz" | sha256sum -c -
+        tar -xzf "$tmp/sb.tar.gz" -C "$tmp" --strip-components=1
+        sb="$tmp/sing-box"
+        # the fetch above put the upstream sets here; a fetch that failed left last hour's merged
+        # ones, and merging those again gives the same result
+        "$sb" rule-set decompile country/geosite-ru.srs -o "$tmp/geosite-in.json"
+        "$sb" rule-set decompile country/geoip-ru.srs -o "$tmp/geoip-in.json"
+        python3 .src/scripts/build_ru.py "$tmp/geosite-in.json" "$tmp/geoip-in.json" \
+          .src/ru/ru-direct.json .src/ru/deny.txt "$tmp/geosite-ru.json" "$tmp/geoip-ru.json"
+        "$sb" rule-set compile "$tmp/geosite-ru.json" -o country/geosite-ru.srs
+        "$sb" rule-set compile "$tmp/geoip-ru.json" -o country/geoip-ru.srs
+        rm -rf "$tmp" .src
+
     - name: Commit and push changes
       run: |
         git config --global user.name 'github-actions[bot]'
